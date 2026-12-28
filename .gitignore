@@ -1,0 +1,14 @@
+node_modules/
+dist/
+work/
+.netlify/
+.DS_Store
+*.zip
+.wrangler/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.log
+Thumbs.db
+

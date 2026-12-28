@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict'
+import {runInNewContext} from 'node:vm'
+import {readFile,access} from 'node:fs/promises'
+import {pages,photos,services,featured,studio,galleryPages,albums,related,reviewPhotos} from '../src/studio.mjs'
+import {money,esc} from '../src/components/shared.mjs'
+
+const html = {}
+for (const key of Object.keys({...pages,...galleryPages})) html[key+'.html'] = await readFile('dist/'+key+'.html','utf8')
+const titles = new Set()
+for (const [name,source] of Object.entries(html)) {
+  const page = source.replace(/<template[\s\S]+?<\/template>/g,'')
+  const title = page.match(/<title>([^<]+)<\/title>/)?.[1]
+  assert(title && !titles.has(title),name)
+  titles.add(title)
+  assert.match(page,/<meta name="description" content="[^"]+">/)
+  assert.equal(page.match(/<h1>/g)?.length,1)
+  assert(page.includes('href="'+(name.startsWith('album')?'gallery.html':name)+'" aria-current="page"'))
+  assert(page.includes(esc(studio.name)))
+  if(studio.previewContacts){
+    assert(page.includes('id="contact-preview"'))
+    assert(!page.includes('href="mailto:')&&!page.includes('href="https://www.instagram.com/'))
+  }
+  assert(!page.includes('undefined'))
+  for (const [tag] of source.matchAll(/<img [^>]+>/g)) assert(tag.includes('alt='))
+  for (const [,ref] of source.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    if (/^(https:|mailto:)/.test(ref)) continue
+    const [path,fragment]=ref.split('#')
+    const file=path.split('?')[0] || name
+    await access('dist/'+file)
+    if(fragment) assert(html[file].includes('id="'+fragment+'"'),ref)
+  }
+  for(const [,set] of source.matchAll(/srcset="([^"]+)"/g)){
+    for(const target of set.split(', ')) await access('dist/'+target.split(' ')[0])
+  }
+}
+assert.equal(new Set(photos.map(p=>p.file)).size,photos.length)
+for(const album of albums){
+  const albumPage=html['album-'+album.slug+'.html']
+  assert(albumPage.includes('href="contact.html?shoot='+album.type+'">Book Now'))
+  assert(album.files.length >= 2)
+  for(const file of album.files) {
+    assert(photos.some(p=>p.file===file && p.type===album.type))
+    assert(html['album-'+album.slug+'.html'].includes('data-open="'+file+'"'))
+  }
+}
+for(const file of featured) assert(photos.some(p=>p.file===file))
+for(const page of ['index','gallery',...albums.map(a=>'album-'+a.slug)]){
+  const source=html[page+'.html']
+  assert(source.includes('data-action="play"'))
+  assert(!source.includes('gallery-menu'))
+  assert.equal(source.includes('data-slideshow'),page!=='gallery')
+  assert(source.includes('id="viewer"'))
+  assert(source.includes('data-seconds="'+studio.slideshowSeconds+'"'))
+}
+assert.equal(studio.testimonials.length,reviewPhotos.length)
+assert(html['index.html'].includes('data-seconds="'+studio.heroSeconds+'"'))
+for(const seconds of [studio.heroSeconds,studio.slideshowSeconds]) assert(Number.isFinite(seconds) && seconds>0)
+for(const t of services) {
+  assert.equal(new Set([t.id,...related[t.id]]).size,3)
+  assert(related[t.id].every(id=>services.some(s=>s.id===id)))
+  assert(html['index.html'].includes('data-review="'+t.id+'"'))
+  assert(html['index.html'].includes('packages.html?shoot='+t.id+'#'+t.id))
+  const template=html['index.html'].split('<template id="hero-'+t.id+'"')[1].split('</template>')[0]
+  const files=[...template.matchAll(/data-open="([^"]+)"/g)].map(match=>match[1])
+  assert.deepEqual(files,albums.find(a=>a.type===t.id).files)
+  assert(photos.some(p=>p.type===t.id && p.file===t.cover))
+  assert(html['gallery.html'].includes('data-filter="'+t.id+'"'))
+  assert(html['contact.html'].includes('value="'+t.id+'"'))
+  assert(html['packages.html'].includes('contact.html?shoot='+t.id))
+  assert(html['packages.html'].includes(money(t.price)))
+  assert(html['index.html'].includes('data-price="'+money(t.price)+'"'))
+}
+console.log('Verified titles, descriptions, headings, page links, fragments, photos, shoot options and prices.')
+const quote=runInNewContext(await readFile('dist/assets/quote.js','utf8')+'\ncalculateQuote',{URLSearchParams})
+const data=JSON.parse(html['packages.html'].match(/id="pricing">([^<]+)<\/script>/)[1])
+const rate=id=>studio.addons.find(a=>a.id===id).price
+let cases=0
+for (const service of services){
+  for (let hours=0;hours<=studio.maxExtraHours;hours++){
+    for (const album of [0,1]) for(const photographer of [0,1]){
+      const params=new URLSearchParams({shoot:service.id,album,photographer,hours,total:1})
+      const q=quote(data,params)
+      const expected=service.price+hours*rate('hours')+album*rate('album')+photographer*rate('photographer')
+      assert.equal(q.total,expected)
+      assert.equal(q.deposit,Math.round(expected*studio.advance/100))
+      assert.equal(quote(data,q.link).total,expected)
+      cases++
+    }
+  }
+}
+assert.equal(quote(data,new URLSearchParams('shoot=unknown')),null)
+for (const hours of [-1,0.25,999,'bad']){
+  assert.equal(quote(data,new URLSearchParams({shoot:'wedding',hours})).hours,0)
+}
+console.log('Verified '+cases+' combinations, advances, round trips and invalid options.')
+
