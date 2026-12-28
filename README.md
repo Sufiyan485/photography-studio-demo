@@ -43,7 +43,7 @@ The supplied photos, figures, reviews, prices and contact details are illustrati
 - The demo validates the form locally and clears it on success. It does not send email, store submissions or reserve a date. Connect a server endpoint and validate on the server before accepting real enquiries. Only show real confirmation after a successful response.
 - With the masked phone number, the WhatsApp control previews the message and offers the WhatsApp chat chooser. Set `studio.phone` to an international number with country code to open the intended conversation directly. The message includes the selected shoot type or itemised package. No personal details entered in the form are passed to WhatsApp.
 - The WhatsApp shortcut floats at bottom right except on Contact, where the inline chat button opens the same preview.
-- The viewer supports swipe, arrow keys, thumbnails and Escape. Pinch or double-tap to inspect a detail, then drag to pan. Tap the magnifier to reset. The slideshow holds the photo while zoomed. Links navigate immediately, with a subtle 100 ms fade on interior pages. Motion follows the device’s reduced-motion preference.
+- The viewer supports swipe, arrow keys, thumbnails and Escape. Pinch or double-tap to inspect a detail, then drag to pan. Tap the magnifier to reset. The slideshow holds the photo while zoomed. Links navigate immediately. Incoming content fades in and moves up 5 px over 200 ms while the header and home photo stay steady. Motion follows the device’s reduced-motion preference.
 
 ### WhatsApp and social previews
 

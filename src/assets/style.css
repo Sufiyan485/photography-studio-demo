@@ -57,23 +57,42 @@ ul,ol{list-style:none;padding:0}
 nav{font-size:.9rem;font-weight:620;gap:clamp(14px,2.35vw,40px)}
 nav a{padding:9px 0}
 #menu{display:none;position:absolute;top:calc(100% + 10px);inset-inline:0;padding:12px;box-shadow:0 16px 48px #20103324;background:#fff;border-radius:22px}
-#menu.open{display:grid;gap:3px}
 @media(max-width:839px){
-  #menu.open{max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain}
+  #menu{gap:3px;max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain}
+  #menu.open{display:grid}
 }
 @media(max-width:839px) and (max-height:355px){
-  #menu.open{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #menu{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 #menu a{padding:10px 18px;border-radius:28px;color:#514d58}
 #menu [aria-current]{background:var(--tint);color:var(--ink);font-weight:750}
+#menu a:active,#menu a.pressed{
+  background:color-mix(in srgb,var(--accent) 22%,white);
+  color:var(--text)
+}
 @media(max-width:839px){
-  #menu a,#hamburger{transition:transform 100ms ease-out}
   #hamburger{border-radius:50%}
   #hamburger:active{background:var(--tint);color:var(--ink)}
-  #menu a:active,#menu a.pressed{background:var(--button);color:white}
 }
 @media(max-width:839px) and (prefers-reduced-motion:no-preference){
-  #menu a:active,#menu a.pressed,#hamburger:active{transform:scale(.97);transition-duration:45ms}
+  /* Start closing on selection, without delaying the link. */
+  #menu{
+    opacity:0;transform:translateY(-5px);pointer-events:none;
+    transition:opacity 120ms ease-out,transform 120ms ease-out;
+    transition:opacity 120ms ease-out,transform 120ms ease-out,display 120ms allow-discrete
+  }
+  #menu.open{opacity:1;transform:none;pointer-events:auto;transition-duration:165ms}
+  @starting-style{
+    #menu.open{opacity:0;transform:translateY(-5px)}
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  #menu a,#hamburger{
+    transition:transform 155ms ease-out,background-color 155ms ease-out,color 155ms ease-out
+  }
+  #menu a:active,#menu a.pressed,#hamburger:active{
+    transform:scale(.985);transition-duration:90ms
+  }
 }
 .floating{position:fixed;z-index:8;right:max(12px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:grid;place-items:center;width:48px;height:48px;background:#0aaf5d;color:white;box-shadow:0 5px 18px #10703e40;border:2px solid white}
 .floating svg{width:30px;height:30px;stroke-width:1.6}
@@ -494,9 +513,9 @@ dialog::backdrop{background:#100f17ed;backdrop-filter:blur(8px)}
   .tile:hover span{opacity:1}
 }
 @media(prefers-reduced-motion:no-preference){
-  /* Start on first paint. Never hold the old page for a snapshot or fade-out. */
-  body:not(.index) main{animation:page-in 100ms ease-out}
-  @keyframes page-in{from{opacity:.9}}
+  /* Keep the header and hero photo steady while the incoming content settles. */
+  body:not(.index) main,.hero-copy{animation:page-in 200ms cubic-bezier(.22,.7,.3,1)}
+  @keyframes page-in{from{opacity:.68;transform:translateY(5px)}}
   .reveal.pending{transform:translateY(18px);opacity:0}
   .reveal{transition:opacity .65s,transform .65s}
   .changing h1{animation:fade .4s ease-out}
