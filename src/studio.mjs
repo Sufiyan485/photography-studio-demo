@@ -1,7 +1,7 @@
 // Edit the studio, services, images and copy here, then run npm run build.
 export const studio = {
   name: 'Your Studio', photographer: 'Your Name', city: 'Your City',
-  heroSeconds: 6, slideshowSeconds: 5,
+  heroSeconds: 8, slideshowSeconds: 5,
   siteUrl: '', // Optional public base URL. Cloudflare Pages supplies one at build time.
   previewContacts: true, // Set to false after replacing the sample email and Instagram handle.
   phone: '+91 98XXX XXXXX', email: 'hello@yourstudio.in', instagram: '@yourstudio',

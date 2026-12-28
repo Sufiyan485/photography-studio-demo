@@ -7,17 +7,19 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 // Keep the old frame visible while the next file decodes. Only the last
 // selection may finish an animation during rapid navigation.
 const pendingFrames = new WeakMap()
-async function transitionPhoto(frame, next) {
+async function transitionPhoto(frame, next, {fade = true} = {}) {
   pendingFrames.set(frame, next)
   next.loading = 'eager'
-  try { await next.decode() } catch { if (!next.naturalWidth) return }
+  if (next.decode) {
+    try { await next.decode() } catch { if (!next.naturalWidth) return }
+  }
   if (pendingFrames.get(frame) !== next) return
   const previous = frame.lastElementChild
-  if (!previous || reduced.matches || !next.animate) {
+  if (!fade || !previous || reduced.matches || !next.animate) {
     frame.replaceChildren(next)
     return
   }
-  // Leave the old hero image mounted so its slow zoom continues through the fade.
+  // Only the lightbox layers images while changing photos.
   for(const old of [...frame.children]) if(old!==previous) old.remove()
   frame.append(next)
   previous.setAttribute('aria-hidden','true')
@@ -80,6 +82,23 @@ if (shoots.length) {
   const hero = $('.hero')
   const caption = $('.hero-footer [aria-live]')
   let timer, locked = false, visible = true
+  let hovering = matchMedia('(hover: hover)').matches && hero.matches(':hover')
+  const touches = new Set()
+
+  // On short screens keep the floating shortcut clear of the photo arrows.
+  const shortcut = $('body > .floating')
+  const photoBar = $('.hero-footer')
+  function positionShortcut() {
+    const bar = photoBar.getBoundingClientRect()
+    const top = shortcut.offsetTop
+    const overlaps = bar.right > shortcut.offsetLeft && bar.bottom + 6 > top &&
+      bar.top < top + shortcut.offsetHeight + 6
+    shortcut.style.translate = overlaps ? '0 '+Math.floor(bar.top-top-shortcut.offsetHeight-8)+'px' : ''
+  }
+  window.addEventListener('scroll',positionShortcut,{passive:true})
+  window.addEventListener('resize',positionShortcut)
+  if ('ResizeObserver' in window) new ResizeObserver(positionShortcut).observe(hero)
+  positionShortcut()
 
   function selectWork(id, template) {
     const {name, related} = template.dataset
@@ -105,7 +124,6 @@ if (shoots.length) {
     const {name, price, cover, summary} = template.dataset
     if (manual) {
       locked = true
-      $('.cover').classList.add('still')
       clearTimeout(timer)
       selectWork(id,template)
     }
@@ -113,7 +131,7 @@ if (shoots.length) {
     shoots.forEach(b => b.setAttribute('aria-pressed', String(b === button)))
     document.body.style.setProperty('--accent',button.style.getPropertyValue('--accent'))
     $('.hero h1').replaceWith(document.importNode($('h1',template.content),true))
-    transitionPhoto($('.cover'),document.importNode($('img',template.content),true))
+    transitionPhoto($('.cover'),document.importNode($('img',template.content),true),{fade:false})
     $('.full').dataset.open = cover
     $('.summary').textContent = summary
     $('.hero-footer strong').textContent = name + ' Photography'
@@ -124,10 +142,8 @@ if (shoots.length) {
   }
   function schedule() {
     clearTimeout(timer)
-    const idle = locked || reduced.matches || !visible || document.hidden || !!$('dialog[open]') ||
-        hero.matches(':focus-within') || !!$('.hero :is(button,a):hover')
-    $('.cover').classList.toggle('still',idle)
-    if (idle) return
+    if (locked || hovering || touches.size || reduced.matches || !visible ||
+        document.hidden || $('dialog[open]') || hero.matches(':focus-within')) return
     timer = setTimeout(() => {
       changeShoot(current+1,false)
       schedule()
@@ -136,9 +152,21 @@ if (shoots.length) {
   shoots.forEach((b,i) => b.onclick = () => changeShoot(i))
   $('.arrows [data-action=prev]').onclick = () => changeShoot(current - 1)
   $('.arrows [data-action=next]').onclick = () => changeShoot(current + 1)
-  for(const event of ['pointerover','pointerout','focusin','focusout']) hero.addEventListener(event,e=>{
-    if(e.target.closest('a,button')) requestAnimationFrame(schedule)
+  for(const event of ['pointerenter','pointerleave']) hero.addEventListener(event,e=>{
+    if(e.pointerType !== 'mouse') return
+    hovering = e.type === 'pointerenter'
+    schedule()
   })
+  hero.addEventListener('pointerdown',e=>{
+    if(e.pointerType === 'mouse') return
+    touches.add(e.pointerId)
+    schedule()
+  })
+  for(const event of ['pointerup','pointercancel']) window.addEventListener(event,e=>{
+    if(touches.delete(e.pointerId)) schedule()
+  })
+  hero.addEventListener('focusin',schedule)
+  hero.addEventListener('focusout',()=>requestAnimationFrame(schedule))
   document.addEventListener('visibilitychange',schedule)
   reduced.addEventListener('change',schedule)
   if ('IntersectionObserver' in window) {
@@ -515,36 +543,3 @@ function revealImage(img){
 document.addEventListener('load',e=>{
   if(e.target instanceof HTMLImageElement) revealImage(e.target)
 },true)
-
-// Keep the configured value accessible throughout the visual count.
-if('IntersectionObserver' in window && !reduced.matches){
-  const counters = new IntersectionObserver(entries=>{
-    for(const entry of entries) {
-      if(!entry.isIntersecting) continue
-      const el=entry.target
-      counters.unobserve(el)
-      const original=el.textContent
-      const match=original.match(/^([\d,]+)(\+?)$/)
-      if(!match) continue
-      const end=Number(match[1].replaceAll(',',''))
-      const label=document.createElement('span')
-      label.className='sr'
-      label.textContent=original
-      const value=document.createElement('span')
-      value.setAttribute('aria-hidden','true')
-      value.className='count-value'
-      el.replaceChildren(label,value)
-      const started=performance.now()
-      const format=new Intl.NumberFormat('en-IN')
-      function draw(now){
-        const t=Math.max(0,Math.min((now-started)/880,1))
-        if(t>=1 || reduced.matches) {el.textContent=original;return}
-        value.textContent=format.format(Math.round(end*(1-(1-t)**3)))+match[2]
-        requestAnimationFrame(draw)
-      }
-      draw(started)
-    }
-  },{threshold:.4})
-  all('.highlights strong,.stats b').forEach(el=>counters.observe(el))
-}
-

@@ -33,6 +33,7 @@ for (const [name,source] of Object.entries(html)) {
   assert.equal(page.match(/<h1>/g)?.length,1)
   assert(page.includes('href="'+(name.startsWith('album')?'gallery.html':name)+'" aria-current="page"'))
   assert(page.includes(esc(studio.name)))
+  assert.equal(page.match(/class="floating" data-chat/g)?.length,1,name+' needs a single WhatsApp shortcut')
   if(studio.previewContacts){
     assert(page.includes('id="contact-preview"'))
     assert(!page.includes('href="mailto:')&&!page.includes('href="https://www.instagram.com/'))
@@ -73,6 +74,10 @@ for(const page of ['index','gallery',...albums.map(a=>'album-'+a.slug)]){
 }
 assert.equal(studio.testimonials.length,reviewPhotos.length)
 assert(html['index.html'].includes('data-seconds="'+studio.heroSeconds+'"'))
+for (const file of ['index.html','about.html']) {
+  for (const value of [studio.shoots,studio.followers]) assert(html[file].includes('>'+esc(value)+'<'))
+}
+assert(html['index.html'].includes('<div class="cover"><img src="images/'+services[0].cover+'.webp"'))
 for(const seconds of [studio.heroSeconds,studio.slideshowSeconds]) assert(Number.isFinite(seconds) && seconds>0)
 for(const t of services) {
   assert.equal(new Set([t.id,...related[t.id]]).size,3)
@@ -80,6 +85,7 @@ for(const t of services) {
   assert(html['index.html'].includes('data-review="'+t.id+'"'))
   assert(html['index.html'].includes('packages.html?shoot='+t.id+'#'+t.id))
   const template=html['index.html'].split('<template id="hero-'+t.id+'"')[1].split('</template>')[0]
+  assert(template.includes('</h1><img src="images/'+t.cover+'.webp"'),t.id+' hero source')
   const files=[...template.matchAll(/data-open="([^"]+)"/g)].map(match=>match[1])
   assert.deepEqual(files,albums.find(a=>a.type===t.id).files)
   assert(photos.some(p=>p.type===t.id && p.file===t.cover))

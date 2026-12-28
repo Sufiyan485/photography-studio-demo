@@ -32,7 +32,7 @@ function header(page,shoot){
     <header class="mast wrap"><div class="bar">
       ${logo}
       <nav aria-label="Main" id="menu">${nav(page)}</nav>
-      <div class="header-actions">${book(shoot)}${chat(true)}<button id="hamburger" aria-expanded="false" aria-controls="menu" aria-label="Open menu">${icon('menu')}${icon('close')}</button></div>
+      <div class="header-actions">${book(shoot)}<button id="hamburger" aria-expanded="false" aria-controls="menu" aria-label="Open menu">${icon('menu')}${icon('close')}</button></div>
     </div></header>`
 }
 function footer(page){
