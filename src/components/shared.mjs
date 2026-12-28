@@ -61,10 +61,15 @@ export const control=(action,ic,label)=>`<button class="circle" data-action="${a
 export const slideshow = `<button class="inline play-show" data-slideshow aria-label="Play slideshow">${icon('play')}Slideshow</button>`
 function dialogs(page){
   const viewer=`<dialog class="viewer" id="viewer" aria-label="Photo viewer" data-seconds="${s.slideshowSeconds}">
-    <div class="view-inner">${control('close','close','Close photo viewer')}
+    <div class="view-inner">
+      <div class="viewer-tools">
+        <button class="inline play-show" data-action="play">${icon('play')}Play slideshow</button>
+        <button class="circle" data-action="zoom" aria-label="Zoom in">${icon('zoom')}${icon('unzoom')}</button>
+        ${control('close','close','Close photo viewer')}
+      </div>
       <div id="large"></div>
       <div class="caption">${control('prev','back','Previous photo')}<p aria-live="polite"></p>${control('next','arrow','Next photo')}</div>
-      <button class="inline play-show" data-action="play">${icon('play')}Play slideshow</button>
+      <div class="filmstrip" role="group" aria-label="Photo thumbnails"></div>
     </div>
   </dialog>`
   return `${['index','gallery'].includes(page)?viewer:''}
@@ -79,7 +84,7 @@ function dialogs(page){
       <a class="btn chat" target="_blank" rel="noopener noreferrer">${icon('chat')} Open WhatsApp</a>
     </dialog>`
 }
-export function layout(page,body){
+export function layout(page,body,share){
   const [,title,desc] = pages[page] || galleryPages[page]
   const active = galleryPages[page] ? 'gallery' : page
   return `<!doctype html>
@@ -89,11 +94,23 @@ export function layout(page,body){
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} | ${esc(s.name)}</title>
 <meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(s.name)}">
+<meta property="og:title" content="${esc(s.name)} · ${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+${share.url?`<meta property="og:url" content="${esc(share.url)}">`:''}
+<meta property="og:image" content="${esc(share.image)}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(share.alt)}">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#e9ebef">
 <link rel="icon" href="assets/mark.svg">
 <link rel="preload" href="assets/jakarta.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/sora.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/style.css">
+${['index','gallery'].includes(active)?'<script src="assets/gestures.js" defer></script>':''}
 ${['packages','contact'].includes(page)?'<script src="assets/quote.js" defer></script>':''}
 <script src="assets/app.js" defer></script>
 </head>

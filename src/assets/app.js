@@ -17,13 +17,12 @@ async function transitionPhoto(frame, next) {
     frame.replaceChildren(next)
     return
   }
-  previous.getAnimations().forEach(a=>a.finish())
-  frame.replaceChildren(previous,next)
+  // Leave the old hero image mounted so its slow zoom continues through the fade.
+  for(const old of [...frame.children]) if(old!==previous) old.remove()
+  frame.append(next)
   previous.setAttribute('aria-hidden','true')
-  const animation = next.animate([
-    {opacity:0,transform:'scale(1.045)'},
-    {opacity:1,transform:'scale(1)'}
-  ],{duration:680,easing:'cubic-bezier(.2,.7,.25,1)'})
+  const animation = next.animate([{opacity:0},{opacity:1}],
+    {duration:680,easing:'cubic-bezier(.2,.7,.25,1)'})
   animation.onfinish = () => previous.remove()
 }
 
@@ -106,6 +105,7 @@ if (shoots.length) {
     const {name, price, cover, summary} = template.dataset
     if (manual) {
       locked = true
+      $('.cover').classList.add('still')
       clearTimeout(timer)
       selectWork(id,template)
     }
@@ -124,8 +124,10 @@ if (shoots.length) {
   }
   function schedule() {
     clearTimeout(timer)
-    if (locked || reduced.matches || !visible || document.hidden || $('dialog[open]') ||
-        hero.matches(':focus-within') || $('.hero :is(button,a):hover')) return
+    const idle = locked || reduced.matches || !visible || document.hidden || !!$('dialog[open]') ||
+        hero.matches(':focus-within') || !!$('.hero :is(button,a):hover')
+    $('.cover').classList.toggle('still',idle)
+    if (idle) return
     timer = setTimeout(() => {
       changeShoot(current+1,false)
       schedule()
@@ -190,14 +192,43 @@ if (viewer) {
   const frame = $('#large')
   const caption = $('.caption p',viewer)
   const play = $('[data-action=play]',viewer)
+  const strip = $('.filmstrip',viewer)
   let slides, index, playing = false, timer, fadeTimer, enteredFullscreen = false
+  const gestures=photoGestures(frame,$('[data-action=zoom]',viewer),offset=>show(index+offset),()=>{
+    wake()
+    scheduleSlide()
+  })
+  function makeThumbnails(){
+    strip.replaceChildren(...slides.map((slide,i)=>{
+      const b=document.createElement('button')
+      b.type='button'
+      b.setAttribute('aria-label','Photo '+(i+1)+' of '+slides.length+', '+slide.caption)
+      const thumb=new Image()
+      thumb.alt=''
+      thumb.loading='lazy'
+      thumb.decoding='async'
+      thumb.src='images/'+slide.file+'-thumb.webp'
+      b.append(thumb)
+      b.onclick=()=>{show(i);wake()}
+      return b
+    }))
+  }
+  function syncThumbnails(){
+    const active=strip.children[index]
+    $('.filmstrip [aria-current]',viewer)?.removeAttribute('aria-current')
+    active.setAttribute('aria-current','true')
+    const x=active.getBoundingClientRect().left-strip.getBoundingClientRect().left
+    strip.scrollTo({left:strip.scrollLeft+x+(active.offsetWidth-strip.clientWidth)/2,behavior:reduced.matches?'instant':'smooth'})
+  }
 
   function scheduleSlide() {
     clearTimeout(timer)
-    if(playing && !document.hidden) timer = setTimeout(()=>show(index+1), Number(viewer.dataset.seconds)*1000)
+    if(playing && !document.hidden && !gestures.busy()) timer = setTimeout(()=>show(index+1), Number(viewer.dataset.seconds)*1000)
   }
   function show(i) {
+    gestures.reset()
     index = cycle(i,slides.length)
+    syncThumbnails()
     const slide = slides[index]
     const img = new Image()
     img.alt = slide.alt
@@ -211,11 +242,12 @@ if (viewer) {
   function wake() {
     clearTimeout(fadeTimer)
     viewer.classList.remove('quiet')
-    if(playing && !reduced.matches) fadeTimer = setTimeout(()=>{
+    if(playing && !gestures.busy() && !reduced.matches) fadeTimer = setTimeout(()=>{
       if(!viewer.matches(':has(button:focus-visible)')) viewer.classList.add('quiet')
     },2600)
   }
   function startShow() {
+    gestures.reset()
     playing = true
     viewer.classList.add('playing')
     caption.setAttribute('aria-live','off')
@@ -251,12 +283,15 @@ if (viewer) {
       file: tile.dataset.open, alt: $('img',tile).alt, caption:$('span',tile).textContent.trim()
     }))
     if(!slides.length) return
-    show(Math.max(0,slides.findIndex(s => s.file === button.dataset.open)))
+    makeThumbnails()
     viewer.showModal()
+    show(Math.max(0,slides.findIndex(s => s.file === button.dataset.open)))
     if(button.hasAttribute('data-slideshow')) startShow()
   })
   viewer.addEventListener('close',()=>{
     playing = false
+    gestures.reset()
+    strip.replaceChildren()
     clearTimeout(timer)
     clearTimeout(fadeTimer)
     leaveFullscreen()
@@ -277,7 +312,7 @@ if (viewer) {
       show(index + (e.key === 'ArrowRight' ? 1 : -1))
     }
   })
-  swipe(viewer,offset=>show(index+offset))
+  window.addEventListener('resize',()=>{if(viewer.open) syncThumbnails()})
 }
 
 function swipe(region,move) {
@@ -471,10 +506,10 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   })
 }
 
-// Reveal loaded photographs without delaying the hero or changing layout.
+// Keep the first screen visible immediately. Only soften late image loads.
 function revealImage(img){
-  if(!reduced.matches && img.matches('.tile img,.album-link img,.picture img') && img.animate){
-    img.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'})
+  if(document.readyState==='complete' && !reduced.matches && img.matches('.tile img,.album-link img,.picture img') && img.animate){
+    img.animate([{opacity:.8},{opacity:1}],{duration:120,easing:'ease-out'})
   }
 }
 document.addEventListener('load',e=>{

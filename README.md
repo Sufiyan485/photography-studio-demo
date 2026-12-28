@@ -43,7 +43,13 @@ The supplied photos, figures, reviews, prices and contact details are illustrati
 - The demo validates the form locally and clears it on success. It does not send email, store submissions or reserve a date. Connect a server endpoint and validate on the server before accepting real enquiries. Only show real confirmation after a successful response.
 - With the masked phone number, the WhatsApp control previews the message and offers the WhatsApp chat chooser. Set `studio.phone` to an international number with country code to open the intended conversation directly. The message includes the selected shoot type or itemised package. No personal details entered in the form are passed to WhatsApp.
 - The WhatsApp shortcut sits in the sticky bar on smaller displays to keep form controls accessible. On wide screens it floats at bottom right.
-- The viewer supports swipe, arrow keys, previous and next buttons, and Escape. Tab through the pages to see keyboard focus. Motion follows the device’s reduced-motion preference.
+- The viewer supports swipe, arrow keys, thumbnails and Escape. Pinch or double-tap to inspect a detail, then drag to pan. Tap the magnifier to reset. The slideshow holds the photo while zoomed. The home photo slowly zooms as the six shoot types rotate. Links navigate immediately, with a subtle 100 ms fade on incoming content. Motion follows the device’s reduced-motion preference.
+
+### WhatsApp and social previews
+
+Each page includes its own Open Graph title and description. The homepage uses the first service’s cover image. About uses the photographer portrait and each album uses its first photo. The build generates 1200 × 630 JPEGs in `dist/images/`.
+
+Cloudflare Pages provides `CF_PAGES_URL` during Git builds. If you have a permanent custom domain or use another host, set `studio.siteUrl` in `src/studio.mjs` to the complete public HTTPS address and rebuild. The optional `SITE_URL` environment variable takes priority. Without a public base, local builds use relative images for offline preview. Deploy before testing a link in WhatsApp. Preview caching and display depend on the receiving app.
 
 ## Deploy from GitHub to Cloudflare Pages
 
@@ -73,6 +79,7 @@ See [Cloudflare Pages Git integration](https://developers.cloudflare.com/pages/g
 - `src/components/icons.mjs` contains the inline line icons.
 - `src/assets/style.css` contains shared tokens, component styles and responsive rules.
 - `src/assets/app.js` handles shoot changes, navigation, filtering, viewer, contact and motion.
+- `src/assets/gestures.js` handles swipe, pinch, zoom and pan within the photo viewer.
 - `src/assets/` also holds the brand mark and local Sora and Plus Jakarta Sans fonts with licences.
 - `scripts/` contains the static builder, preview server and verification script.
 - `dist/` contains generated files. Make changes in source and rebuild.

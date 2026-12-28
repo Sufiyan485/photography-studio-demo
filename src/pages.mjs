@@ -21,7 +21,7 @@ function hero(){
       <div class="actions">${book(first.id,'Book a shoot','selected-book')}<a href="gallery.html" class="btn light">${icon('grid')} View gallery</a></div>
     </div>
     <div class="hero-photo">
-      <div class="cover">${image(photo(first.cover),heroSize,true)}</div>
+      <div class="cover" style="--hold:${s.heroSeconds}s">${image(photo(first.cover),heroSize,true)}</div>
       <button class="circle full" data-open="${first.cover}" aria-label="Enlarge featured photo">${icon('expand')}</button>
       <div class="hero-footer">
         <div aria-live="polite" aria-atomic="true"><strong>${esc(first.label)} Photography</strong><span>Starting at <b>${money(first.price)}</b></span></div>

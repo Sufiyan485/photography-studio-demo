@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {runInNewContext} from 'node:vm'
+import sharp from 'sharp'
 import {readFile,access} from 'node:fs/promises'
 import {pages,photos,services,featured,studio,galleryPages,albums,related,reviewPhotos} from '../src/studio.mjs'
 import {money,esc} from '../src/components/shared.mjs'
@@ -7,11 +8,27 @@ import {money,esc} from '../src/components/shared.mjs'
 const html = {}
 for (const key of Object.keys({...pages,...galleryPages})) html[key+'.html'] = await readFile('dist/'+key+'.html','utf8')
 const titles = new Set()
+const baseUrl=process.env.SITE_URL || studio.siteUrl || process.env.CF_PAGES_URL
+const checkedPreviews=new Set()
 for (const [name,source] of Object.entries(html)) {
   const page = source.replace(/<template[\s\S]+?<\/template>/g,'')
   const title = page.match(/<title>([^<]+)<\/title>/)?.[1]
   assert(title && !titles.has(title),name)
   titles.add(title)
+  const meta=key=>page.match(new RegExp('<meta property="og:'+key+'" content="([^"]+)"'))?.[1]
+  for(const key of ['title','description','image','image:alt','site_name']) assert(meta(key),name+' missing '+key)
+  const image=meta('image')
+  if(baseUrl){
+    const origin=new URL(baseUrl).origin
+    assert.equal(new URL(image).origin,origin)
+    assert.equal(new URL(meta('url')).origin,origin)
+  }
+  const path=image.slice(image.lastIndexOf('images/'))
+  if(!checkedPreviews.has(path)){
+    const info=await sharp('dist/'+path).metadata()
+    assert.deepEqual([info.width,info.height,info.format],[1200,630,'jpeg'])
+    checkedPreviews.add(path)
+  }
   assert.match(page,/<meta name="description" content="[^"]+">/)
   assert.equal(page.match(/<h1>/g)?.length,1)
   assert(page.includes('href="'+(name.startsWith('album')?'gallery.html':name)+'" aria-current="page"'))
@@ -34,6 +51,7 @@ for (const [name,source] of Object.entries(html)) {
   }
 }
 assert.equal(new Set(photos.map(p=>p.file)).size,photos.length)
+for(const {file} of photos) await access('dist/images/'+file+'-thumb.webp')
 for(const album of albums){
   const albumPage=html['album-'+album.slug+'.html']
   assert(albumPage.includes('href="contact.html?shoot='+album.type+'">Book Now'))
@@ -50,6 +68,7 @@ for(const page of ['index','gallery',...albums.map(a=>'album-'+a.slug)]){
   assert(!source.includes('gallery-menu'))
   assert.equal(source.includes('data-slideshow'),page!=='gallery')
   assert(source.includes('id="viewer"'))
+  assert(source.includes('class="filmstrip"') && source.includes('data-action="zoom"'))
   assert(source.includes('data-seconds="'+studio.slideshowSeconds+'"'))
 }
 assert.equal(studio.testimonials.length,reviewPhotos.length)
@@ -93,4 +112,6 @@ for (const hours of [-1,0.25,999,'bad']){
   assert.equal(quote(data,new URLSearchParams({shoot:'wedding',hours})).hours,0)
 }
 console.log('Verified '+cases+' combinations, advances, round trips and invalid options.')
+await import('./test-gestures.mjs')
+console.log('Verified zoom, swipe, pan, thumbnails and '+checkedPreviews.size+' sharing images.')
 
