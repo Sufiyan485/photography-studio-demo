@@ -30,11 +30,25 @@ async function transitionPhoto(frame, next, {fade = true} = {}) {
 
 const menu = $('#menu')
 const toggle = $('#hamburger')
+function clearMenuPress() {
+  $('.pressed',menu)?.classList.remove('pressed')
+}
 function setMenu(open) {
+  clearMenuPress()
   menu.classList.toggle('open', open)
   toggle.setAttribute('aria-expanded', String(open))
   toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu')
 }
+// Give feedback on contact. Only an actual click should close the menu or navigate.
+menu.addEventListener('pointerdown', e => {
+  if (menu.classList.contains('open') && e.isPrimary && e.button === 0) {
+    e.target.closest('a')?.classList.add('pressed')
+  }
+})
+for (const event of ['pointerup','pointercancel','pointerleave']) menu.addEventListener(event,clearMenuPress)
+menu.addEventListener('click', e => {
+  if (menu.classList.contains('open') && e.target.closest('a')) setMenu(false)
+})
 toggle.addEventListener('click', () => {
   setMenu(!menu.classList.contains('open'))
   if (menu.classList.contains('open')) $('a', menu).focus()
@@ -543,3 +557,35 @@ function revealImage(img){
 document.addEventListener('load',e=>{
   if(e.target instanceof HTMLImageElement) revealImage(e.target)
 },true)
+
+// Keep the configured value accessible throughout the visual count.
+if('IntersectionObserver' in window && !reduced.matches){
+  const counters = new IntersectionObserver(entries=>{
+    for(const entry of entries) {
+      if(!entry.isIntersecting) continue
+      const el=entry.target
+      counters.unobserve(el)
+      const original=el.textContent
+      const match=original.match(/^([\d,]+)(\+?)$/)
+      if(!match) continue
+      const end=Number(match[1].replaceAll(',',''))
+      const label=document.createElement('span')
+      label.className='sr'
+      label.textContent=original
+      const value=document.createElement('span')
+      value.setAttribute('aria-hidden','true')
+      value.className='count-value'
+      el.replaceChildren(label,value)
+      const started=performance.now()
+      const format=new Intl.NumberFormat('en-IN')
+      function draw(now){
+        const t=Math.max(0,Math.min((now-started)/880,1))
+        if(t>=1 || reduced.matches) {el.textContent=original;return}
+        value.textContent=format.format(Math.round(end*(1-(1-t)**3)))+match[2]
+        requestAnimationFrame(draw)
+      }
+      draw(started)
+    }
+  },{threshold:.4})
+  all('.highlights strong,.stats b').forEach(el=>counters.observe(el))
+}

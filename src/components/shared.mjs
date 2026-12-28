@@ -39,7 +39,7 @@ function footer(page){
   return `<footer><div class="wrap">
     <div class="foot-row">${logo}<nav aria-label="Footer">${nav(page)}</nav>${instagram}</div>
     <div class="foot-row small"><span>© ${new Date().getFullYear()} ${esc(s.name)} · ${esc(s.city)}</span>${email}<button class="inline" data-chat>${icon('chat')} ${esc(s.phone)}</button></div>
-  </div></footer>${chat(true)}`
+  </div></footer>${page==='contact'?'':chat(true)}`
 }
 export const heading = (text,link='')=>`<div class="section-head"><h2>${text}</h2>${link}</div>`
 export const location = `<div class="location">${icon('pin')} ${esc(s.city)} <span></span> Available for travel</div>`

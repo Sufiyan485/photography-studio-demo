@@ -32,7 +32,7 @@ The supplied photos, figures, reviews, prices and contact details are illustrati
 - Home opens with a mixed portfolio. The hero cycles every eight seconds while visible. Hover, keyboard focus and touch pause rotation. The next photo replaces the current one once it has decoded. Selecting a shoot type or an arrow keeps that choice and updates the featured album, package order, review and booking links. Open Home from the navigation to restart the tour. On a web server, share a selection with a URL such as `index.html?shoot=baby`.
 - Edit `studio.heroSeconds` and `studio.slideshowSeconds` in `src/studio.mjs` to change the timings. Use positive numbers. The `related` lists set the two additional packages for each selection.
 - Choose **Slideshow** above the featured photos or on an album page. In Gallery, open any photo and choose **Play slideshow**. The presentation advances every five seconds within the current selection. Move the pointer or tap the photo to reveal the controls. Use Escape or the close icon to exit. Browsers without fullscreen support use the full viewport.
-- Statistics always show their final values. With reduced motion enabled, the hero stays still and photos change without animation. Visitors can still explicitly start a slideshow.
+- Statistics count up when they enter view. With reduced motion enabled, the hero stays still, statistics show their final values and photos change without animation. Visitors can still explicitly start a slideshow.
 - In **From our clients**, use the arrows, keyboard or a horizontal swipe. Each review links to an album. Keep `reviewPhotos` in the same order as `studio.testimonials`.
 - Open **View album** in a review, then **All albums** for the collection. Each entry in `albums` builds a shareable page named `album-<slug>.html`. The first filename sets the cover. Use only stems registered in `photos`.
 - In Packages, **Build your package** starts a new estimate. **Customise package** starts with that card’s base service. Choose extra hours, an additional photographer or a printed album. An additional photographer is on top of the crew included in the starting price. Edit the rates, hour limit and advance percentage in the studio config. Keep the add-on IDs stable.
@@ -42,7 +42,7 @@ The supplied photos, figures, reviews, prices and contact details are illustrati
 
 - The demo validates the form locally and clears it on success. It does not send email, store submissions or reserve a date. Connect a server endpoint and validate on the server before accepting real enquiries. Only show real confirmation after a successful response.
 - With the masked phone number, the WhatsApp control previews the message and offers the WhatsApp chat chooser. Set `studio.phone` to an international number with country code to open the intended conversation directly. The message includes the selected shoot type or itemised package. No personal details entered in the form are passed to WhatsApp.
-- The WhatsApp shortcut floats at bottom right on every page, including mobile.
+- The WhatsApp shortcut floats at bottom right except on Contact, where the inline chat button opens the same preview.
 - The viewer supports swipe, arrow keys, thumbnails and Escape. Pinch or double-tap to inspect a detail, then drag to pan. Tap the magnifier to reset. The slideshow holds the photo while zoomed. Links navigate immediately, with a subtle 100 ms fade on interior pages. Motion follows the device’s reduced-motion preference.
 
 ### WhatsApp and social previews

@@ -33,7 +33,8 @@ for (const [name,source] of Object.entries(html)) {
   assert.equal(page.match(/<h1>/g)?.length,1)
   assert(page.includes('href="'+(name.startsWith('album')?'gallery.html':name)+'" aria-current="page"'))
   assert(page.includes(esc(studio.name)))
-  assert.equal(page.match(/class="floating" data-chat/g)?.length,1,name+' needs a single WhatsApp shortcut')
+  assert.equal((page.match(/class="floating" data-chat/g) || []).length,name==='contact.html'?0:1,name+' floating shortcut')
+  if(name==='contact.html') assert(page.includes('class="btn chat" data-chat'))
   if(studio.previewContacts){
     assert(page.includes('id="contact-preview"'))
     assert(!page.includes('href="mailto:')&&!page.includes('href="https://www.instagram.com/'))
